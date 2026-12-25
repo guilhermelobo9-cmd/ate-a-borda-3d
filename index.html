@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7ECD8" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Até a Borda: segure para encher cada copo até a linha exata sem derramar 1 gota! Física líquida, som ASMR e Desafio Diário." />
+  <title>Até a Borda — Desafio da Gota Exata</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700;800&family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=7" />
+</head>
+<body data-theme="cafe">
+  <div id="app" class="app-shell">
+    <!-- Canvas 3D WebGL (vidro cristal, líquido PBR e iluminação de estúdio) -->
+    <canvas id="glCanvas" aria-hidden="true"></canvas>
+    <!-- Camada 2D sobreposta para partículas e tags nítidas -->
+    <canvas id="gameCanvas" aria-label="Área do jogo Até a Borda"></canvas>
+
+    <!-- Flash sutil de impacto -->
+    <div id="impactFlash" class="impact-flash" aria-hidden="true"></div>
+
+    <!-- HUD durante o jogo -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <button id="btnPause" class="icon-btn" aria-label="Pausar" title="Pausar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="5.5" y="4.5" width="4.5" height="15" rx="2"/><rect x="14" y="4.5" width="4.5" height="15" rx="2"/></svg>
+          </button>
+          <div id="livesStack" class="lives-stack">
+            <div id="livesBox" class="lives-box" aria-label="3 de 3 vidas"></div>
+            <div id="healDots" class="heal-dots hidden" title="3 perfeitos seguidos recuperam 1 vida">
+              <span class="hd"></span><span class="hd"></span><span class="hd"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="score-wrap">
+            <span id="hudScore" class="score-num">0</span>
+            <span id="hudFever" class="fever-pill hidden">x2</span>
+          </div>
+          <div id="hudSub" class="hud-sub">COPO 1</div>
+        </div>
+
+        <div class="hud-right">
+          <div id="streakPill" class="streak-pill hidden" title="Sequência de acertos">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="#FF7A00" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2c.5 4-3 6-3 10a5 5 0 0 0 10 0c0-3.5-2.5-6-3.5-7.5-.3 1.5-1.2 2.5-2 2.5C13.5 5 13 3.5 12 2z"/></svg>
+            <span id="streakNum">0</span>
+          </div>
+          <button id="btnRecHud" class="rec-btn" aria-label="Gravar replay em vídeo" title="Gravar vídeo">
+            <span class="rec-dot"></span><span id="recLabel">REC</span>
+          </button>
+          <button id="btnSoundHud" class="icon-btn" aria-label="Alternar som" title="Som">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progresso do Desafio Diário -->
+      <div id="dailyProgress" class="daily-progress hidden" aria-label="Progresso do Desafio Diário"></div>
+
+      <!-- Plaquinha da rodada -->
+      <div id="roundCard" class="round-card">
+        <div class="round-card-main">
+          <span id="vesselName" class="vessel-name">Copo Americano</span>
+          <span class="dot-sep">/</span>
+          <span id="drinkName" class="drink-name">Iced Latte</span>
+        </div>
+        <div id="modifierBadge" class="modifier-badge hidden">NA BORDA</div>
+      </div>
+    </header>
+
+    <!-- Barra inferior durante o jogo -->
+    <div id="hudBottom" class="hud-bottom hidden">
+      <button id="btnHudSaveReplay" class="pill-btn replay-pill hidden">Salvar Replay</button>
+      <div id="hintText" class="hint-text">Segure a tela (ou Espaço) para despejar</div>
+      <div id="zenActions" class="zen-actions hidden">
+        <button id="btnZenNext" class="pill-btn">Próximo Copo ↻</button>
+      </div>
+    </div>
+
+    <!-- Banner de Novo Recorde -->
+    <div id="recordBanner" class="record-banner hidden">NOVO RECORDE!</div>
+
+    <!-- TELA INICIAL -->
+    <section id="screenHome" class="screen screen-home">
+      <div class="home-top-bar">
+        <button id="btnOpenThemes" class="chip-btn" aria-label="Temas e Cenários">
+          <span class="chip-dot"></span>
+          <span id="homeThemeName">Cafeteria Retrô</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="home-top-right">
+          <button id="btnOpenA11y" class="icon-btn" aria-label="Opções" title="Opções">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button id="btnOpenStats" class="icon-btn" aria-label="Estatísticas" title="Estatísticas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </button>
+          <button id="btnSoundHome" class="icon-btn" aria-label="Alternar som" title="Som">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-brand">
+        <div class="brand-kicker">DESAFIO DA GOTA EXATA</div>
+        <h1 class="brand-title">ATÉ A BORDA</h1>
+        <p class="brand-sub">Segure para encher. Solte antes de derramar.</p>
+      </div>
+
+      <div class="home-spacer"></div>
+
+      <div class="home-actions">
+        <button id="btnPlayClassic" class="btn-primary">
+          <span class="btn-primary-label">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            JOGAR CLÁSSICO
+          </span>
+          <span id="homeBestPill" class="btn-primary-sub">Infinito · 3 vidas</span>
+        </button>
+
+        <div class="home-secondary-row">
+          <button id="btnPlayDaily" class="btn-secondary">
+            <span class="btn-sec-top">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              DIÁRIO <span id="homeDailyNum">#1</span>
+            </span>
+            <span id="homeDailyStatus" class="btn-sec-sub">5 copos de hoje</span>
+          </button>
+          <button id="btnPlayZen" class="btn-secondary">
+            <span class="btn-sec-top">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              MODO ZEN
+            </span>
+            <span class="btn-sec-sub">ASMR sem vidas</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL: FIM DE JOGO / RESULTADO DIÁRIO -->
+    <div id="modalResult" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card result-card">
+        <div id="resBadge" class="result-badge">MÃO CIRÚRGICA</div>
+        <div id="resBigValue" class="result-big">1.240</div>
+        <div id="resBigLabel" class="result-big-label">PONTOS TOTAIS</div>
+        <div id="resNewRecord" class="new-record-pill hidden">NOVO RECORDE PESSOAL!</div>
+
+        <div id="resDailyStrip" class="res-daily-strip hidden"></div>
+
+        <div class="res-stats-grid">
+          <div class="res-stat">
+            <span id="resStat1Val" class="res-stat-val">99.2%</span>
+            <span id="resStat1Lbl" class="res-stat-lbl">Melhor Gota</span>
+          </div>
+          <div class="res-stat">
+            <span id="resStat2Val" class="res-stat-val">5</span>
+            <span id="resStat2Lbl" class="res-stat-lbl">Combo Máx</span>
+          </div>
+          <div class="res-stat">
+            <span id="resStat3Val" class="res-stat-val">#8</span>
+            <span id="resStat3Lbl" class="res-stat-lbl">Copo</span>
+          </div>
+        </div>
+
+        <button id="btnResultContinue" class="btn-reward full-w hidden">
+          <span>▶ +1 VIDA · CONTINUAR</span>
+          <small>Assista um vídeo curto</small>
+        </button>
+
+        <div class="res-share-row">
+          <button id="btnShareText" class="btn-outline">Compartilhar</button>
+          <button id="btnShareCard" class="btn-outline">Card Stories</button>
+        </div>
+        <button id="btnResultReplay" class="btn-outline full-w hidden">Baixar Vídeo Replay</button>
+
+        <div class="res-footer-row">
+          <button id="btnResultHome" class="btn-ghost">Menu</button>
+          <button id="btnResultAgain" class="btn-primary compact">Jogar de Novo ↻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: TEMAS & CENÁRIOS -->
+    <div id="modalThemes" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Temas & Cenários</h2>
+          <button class="icon-btn modal-close" data-close="modalThemes" aria-label="Fechar">✕</button>
+        </div>
+        <div id="themesList" class="themes-list"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: ESTATÍSTICAS -->
+    <div id="modalStats" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Suas Estatísticas</h2>
+          <button class="icon-btn modal-close" data-close="modalStats" aria-label="Fechar">✕</button>
+        </div>
+        <div id="statsGrid" class="stats-grid"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: OPÇÕES & ACESSIBILIDADE -->
+    <div id="modalA11y" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Opções</h2>
+          <button class="icon-btn modal-close" data-close="modalA11y" aria-label="Fechar">✕</button>
+        </div>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span><strong>Modo Escuro</strong><small>Fundo noturno em todos os temas</small></span>
+            <input type="checkbox" id="chkDarkMode" />
+          </label>
+          <label class="toggle-row">
+            <span><strong>Alto Contraste / Daltônico</strong><small>Linha alvo em cor destacada</small></span>
+            <input type="checkbox" id="chkColorblind" />
+          </label>
+          <label class="toggle-row">
+            <span><strong>Vibração Tátil</strong><small>Feedback háptico no celular</small></span>
+            <input type="checkbox" id="chkHaptics" />
+          </label>
+          <label class="toggle-row">
+            <span><strong>Reduzir Animações</strong><small>Desativa tremores e slow-motion</small></span>
+            <input type="checkbox" id="chkReduceMotion" />
+          </label>
+        </div>
+        <a href="privacy.html" target="_blank" rel="noopener" class="privacy-link">Política de Privacidade</a>
+      </div>
+    </div>
+
+    <!-- MODAL: PAUSA -->
+    <div id="modalPause" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card pause-card">
+        <h2 class="pause-title">Jogo Pausado</h2>
+        <button id="btnResume" class="btn-primary compact">Continuar</button>
+        <button id="btnRestart" class="btn-outline full-w">Reiniciar Partida</button>
+        <button id="btnPauseHome" class="btn-ghost full-w">Voltar ao Menu</button>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/admob-config.js?v=7" defer></script>
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/native.js?v=7" defer></script>
+  <script src="js/ads.js?v=7" defer></script>
+  <script src="js/vessels.js?v=7" defer></script>
+  <script src="js/storage.js?v=7" defer></script>
+  <script src="js/audio.js?v=7" defer></script>
+  <script src="js/recorder.js?v=7" defer></script>
+  <script src="js/share.js?v=7" defer></script>
+  <script src="js/webgl3d.js?v=7" defer></script>
+  <script src="js/game.js?v=7" defer></script>
+  <script src="js/app.js?v=7" defer></script>
+</body>
+</html>

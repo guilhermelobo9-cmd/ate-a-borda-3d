@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Exportar PNGs da Play Store — Até a Borda 3D</title>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 32px; background: #FFF8F0; color: #1E1815; max-width: 960px; margin: 0 auto; }
+    .row { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 20px; }
+    .card { background: #FFF; padding: 20px; border-radius: 18px; box-shadow: 0 10px 26px rgba(0,0,0,0.08); }
+    button { margin-top: 12px; padding: 11px 18px; border-radius: 12px; border: none; background: #FF3B5C; color: #FFF; font-weight: 800; cursor: pointer; }
+    img { display: block; max-width: 100%; border-radius: 12px; border: 1px solid rgba(0,0,0,0.08); }
+  </style>
+</head>
+<body>
+  <h1>Assets da Google Play Store — Até a Borda 3D</h1>
+  <p>Clique nos botões abaixo para baixar os PNGs nas resoluções exatas exigidas pelo Google Play Console.</p>
+  <div class="row">
+    <div class="card">
+      <h3>Ícone do App (512 × 512)</h3>
+      <img id="imgIcon" src="icon-512.svg" width="220" height="220" alt="Ícone 512x512" />
+      <button onclick="exportPng('imgIcon', 512, 512, 'ate-a-borda-icon-512.png')">Baixar icon-512.png</button>
+    </div>
+    <div class="card">
+      <h3>Feature Graphic (1024 × 500)</h3>
+      <img id="imgBanner" src="feature-graphic-1024x500.svg" width="440" alt="Feature Graphic 1024x500" />
+      <button onclick="exportPng('imgBanner', 1024, 500, 'ate-a-borda-feature-1024x500.png')">Baixar feature-graphic-1024x500.png</button>
+    </div>
+  </div>
+  <script>
+    function exportPng(imgId, w, h, filename) {
+      const img = document.getElementById(imgId);
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = filename;
+      a.click();
+    }
+  </script>
+</body>
+</html>
